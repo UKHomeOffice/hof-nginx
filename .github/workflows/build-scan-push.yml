@@ -28,7 +28,7 @@ jobs:
     with:
       working_directory: "."
       dockerfile: "Dockerfile"
-      image_name: "hof/hof-logging-api"
+      image_name: "hof/hof-nginx"
       image_tag: "${{ format('pr-{0}-{1}', github.event.pull_request.number, github.event.pull_request.head.sha) }}"
       tag_latest: false
     secrets:
@@ -47,7 +47,7 @@ jobs:
     with:
       working_directory: "."
       dockerfile: "Dockerfile"
-      image_name: "hof/hof-logging-api"
+      image_name: "hof/hof-nginx"
       image_tag: "${{ github.sha }}"
       tag_latest: false
     secrets:
