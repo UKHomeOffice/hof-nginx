@@ -10,6 +10,7 @@ network="hof-nginx-test-$$"
 upstream="hof-nginx-upstream-$$"
 proxy="hof-nginx-proxy-$$"
 limited_proxy="hof-nginx-limited-proxy-$$"
+max_body_proxy="hof-nginx-max-body-proxy-$$"
 trusted_proxy="hof-nginx-trusted-proxy-$$"
 json_proxy="hof-nginx-json-proxy-$$"
 body_log_proxy="hof-nginx-body-log-proxy-$$"
@@ -51,13 +52,13 @@ location /public {
 cleanup() {
     local status=$?
     if [ "$status" -ne 0 ]; then
-        for container in "$proxy" "$limited_proxy" "$trusted_proxy" "$json_proxy" "$body_log_proxy" "$text_log_proxy" "$enhanced_proxy" "$optional_assets_proxy" "$whitelist" "$environment_rules" "$redirect" "$tls_upstream" "$untrusted_upstream" "$mismatched_upstream" "$upstream"; do
+        for container in "$proxy" "$limited_proxy" "$max_body_proxy" "$trusted_proxy" "$json_proxy" "$body_log_proxy" "$text_log_proxy" "$enhanced_proxy" "$optional_assets_proxy" "$whitelist" "$environment_rules" "$redirect" "$tls_upstream" "$untrusted_upstream" "$mismatched_upstream" "$upstream"; do
             if docker container inspect "$container" >/dev/null 2>&1; then
                 docker logs "$container" >&2 || true
             fi
         done
     fi
-    docker rm -f "$proxy" "$limited_proxy" "$trusted_proxy" "$json_proxy" "$body_log_proxy" "$text_log_proxy" "$enhanced_proxy" "$optional_assets_proxy" "$whitelist" "$environment_rules" "$redirect" "$tls_upstream" "$untrusted_upstream" "$mismatched_upstream" "$upstream" >/dev/null 2>&1 || true
+    docker rm -f "$proxy" "$limited_proxy" "$max_body_proxy" "$trusted_proxy" "$json_proxy" "$body_log_proxy" "$text_log_proxy" "$enhanced_proxy" "$optional_assets_proxy" "$whitelist" "$environment_rules" "$redirect" "$tls_upstream" "$untrusted_upstream" "$mismatched_upstream" "$upstream" >/dev/null 2>&1 || true
     docker network rm "$network" >/dev/null 2>&1 || true
     docker volume rm "$rules_volume" >/dev/null 2>&1 || true
     rm -f "$body" "$cert" "$public_dir/test.txt" \
@@ -120,13 +121,23 @@ docker run -d --name "$proxy" --network "$network" --network-alias test \
     -e HTTPS_REDIRECT=FALSE -e REQS_PER_MIN_PER_IP=1 -e RATE_LIMIT_BURST=0 \
     -e FEEDBACK_EMAIL=support@example.org \
     -e "ADD_NGINX_SERVER_CFG=$server_config" "$image" >/dev/null
+docker run -d --name "$max_body_proxy" --network "$network" -p "$localhost_ip::10080" \
+    -v "$public_dir:/public:ro" \
+    -e PROXY_SERVICE_HOST="$upstream" -e PROXY_SERVICE_PORT=8080 \
+    -e HTTPS_REDIRECT=FALSE -e CLIENT_MAX_BODY_SIZE=1 "$image" >/dev/null
 http_port="$(port_for "$proxy" 10080)"
 https_port="$(port_for "$proxy" 10443)"
+max_body_port="$(port_for "$max_body_proxy" 10080)"
 wait_for_proxy "$http_port"
+wait_for_proxy "$max_body_port"
 
 test "$(docker exec "$proxy" id -u)" = 1000
 docker exec "$proxy" nginx -e /dev/stderr -t
 docker exec "$proxy" nginx -T 2>&1 | grep -q 'proxy_ssl_verify_depth 3;'
+docker exec "$max_body_proxy" nginx -T 2>&1 | grep -q 'client_max_body_size 1m;'
+dd if=/dev/zero of="$body" bs=1024 count=1025 2>/dev/null
+test "$(curl -sS -o /dev/null -w '%{http_code}' --data-binary "@$body" \
+    "http://${localhost_ip}:$max_body_port/")" = 413
 docker exec "$proxy" /healthcheck.sh
 docker exec "$proxy" touch -t 200001010000 /run/nginx/nginx_reload.txt
 health_output="$(docker exec -e NGINX_RELOAD_INTERVAL=1 "$proxy" /healthcheck.sh)"
@@ -391,7 +402,7 @@ for setting in ALLOW_COUNTRY_CSV_2=GB DENY_COUNTRY_ON_2=TRUE LOCATIONS_CSV=/ \
     "TRUSTED_PROXY_CIDRS=$upstream_ip;return 200" \
     "TRUSTED_PROXY_CIDRS=$upstream_ip
 return 200;" \
-    LOG_REQUEST_BODY=TRUE \
+    LOG_REQUEST_BODY=TRUE CLIENT_MAX_BODY_SIZE=invalid CLIENT_MAX_BODY_SIZE=-1 \
     'ADD_NGINX_SERVER_CFG=invalid directive;' \
     'EXTRA_NAXSI_RULES=invalid directive;' \
     PROXY_SERVICE_HOST='bad;host' \

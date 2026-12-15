@@ -126,6 +126,10 @@ validate_nonnegative_integer() {
 
 validate_positive_integer REQS_PER_MIN_PER_IP "$REQS_PER_MIN_PER_IP"
 validate_nonnegative_integer RATE_LIMIT_BURST "$RATE_LIMIT_BURST"
+CLIENT_MAX_BODY_SIZE=${CLIENT_MAX_BODY_SIZE:-1}
+validate_nonnegative_integer CLIENT_MAX_BODY_SIZE "$CLIENT_MAX_BODY_SIZE"
+printf 'client_max_body_size %sm;\n' "$CLIENT_MAX_BODY_SIZE" \
+    > /var/lib/nginx/runtime/client-max-body-size.conf
 
 case "$RATE_LIMIT_ENABLED" in
     TRUE)

@@ -107,6 +107,7 @@ docker network rm hof-error-test
 | --- | --- |
 | `PROXY_SERVICE_HOST` | Required upstream hostname or IP, optionally prefixed with `http://` or `https://`; no path or port. HTTP is the default. |
 | `PROXY_SERVICE_PORT` | Required upstream port, 1–65535. |
+| `CLIENT_MAX_BODY_SIZE` | Maximum request body size in MiB; defaults to `1`, and `0` disables the limit. |
 | `HTTP_LISTEN_PORT`, `HTTPS_LISTEN_PORT` | Container ports; default 10080 and 10443. |
 | `HTTPS_REDIRECT` | `TRUE` (default) redirects HTTP requests to HTTPS; `FALSE` allows HTTP proxying. `/ping` and error assets are not redirected. |
 | `HTTPS_REDIRECT_PORT` | Optional external HTTPS port to include in redirects. |
@@ -124,6 +125,13 @@ docker network rm hof-error-test
 | `NGINX_RELOAD_INTERVAL` | Time in seconds between periodic reloads performed by `/healthcheck.sh`; default 43200 (12 hours), minimum 300. |
 | `EXTRA_NAXSI_RULES` | Additional NAXSI directives, applied to the proxy location. |
 | `ADD_NGINX_SERVER_CFG` | Optional multiline NGINX directives inserted inside the server block. Supports server-level directives and locations; invalid configuration fails startup. |
+
+Set `CLIENT_MAX_BODY_SIZE` in the container environment to configure the
+maximum request body size:
+
+* `CLIENT_MAX_BODY_SIZE=26` sets the NGINX limit to 26 MiB.
+* Requests larger than the configured limit receive HTTP 413.
+* `CLIENT_MAX_BODY_SIZE=0` disables the limit; if unset, it defaults to 1 MiB.
 
 NGINX starts only if its generated configuration passes `nginx -t`. Upstream
 HTTPS verifies the server certificate and hostname using the system CA bundle,
