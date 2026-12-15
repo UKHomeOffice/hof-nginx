@@ -107,6 +107,7 @@ docker network rm hof-error-test
 | --- | --- |
 | `PROXY_SERVICE_HOST` | Required upstream hostname or IP, optionally prefixed with `http://` or `https://`; no path or port. HTTP is the default. |
 | `PROXY_SERVICE_PORT` | Required upstream port, 1–65535. |
+| `CLIENT_MAX_BODY_SIZE` | Maximum request body size in MiB; defaults to `1`, and `0` disables the limit. |
 | `HTTP_LISTEN_PORT`, `HTTPS_LISTEN_PORT` | Container ports; default 10080 and 10443. |
 | `HTTPS_REDIRECT` | `TRUE` (default) redirects HTTP requests to HTTPS; `FALSE` allows HTTP proxying. `/ping` and error assets are not redirected. |
 | `HTTPS_REDIRECT_PORT` | Optional external HTTPS port to include in redirects. |
