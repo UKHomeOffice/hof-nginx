@@ -126,6 +126,13 @@ docker network rm hof-error-test
 | `EXTRA_NAXSI_RULES` | Additional NAXSI directives, applied to the proxy location. |
 | `ADD_NGINX_SERVER_CFG` | Optional multiline NGINX directives inserted inside the server block. Supports server-level directives and locations; invalid configuration fails startup. |
 
+Set `CLIENT_MAX_BODY_SIZE` in the container environment to configure the
+maximum request body size:
+
+* `CLIENT_MAX_BODY_SIZE=26` sets the NGINX limit to 26 MiB.
+* Requests larger than the configured limit receive HTTP 413.
+* `CLIENT_MAX_BODY_SIZE=0` disables the limit; if unset, it defaults to 1 MiB.
+
 NGINX starts only if its generated configuration passes `nginx -t`. Upstream
 HTTPS verifies the server certificate and hostname using the system CA bundle,
 and sends SNI. For a private CA, provide a complete trusted CA bundle at
